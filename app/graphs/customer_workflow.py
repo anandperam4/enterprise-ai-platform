@@ -60,6 +60,14 @@ class CustomerWorkflowState(TypedDict, total=False):
     result: Optional[dict]
     error: Optional[str]
     
+    conversation: list
+    permissions: list
+    allowed_tools: list
+    relevant_documents: list
+    agent_context: dict
+
+
+    
 def start_audit_node(
     state: CustomerWorkflowState
 ):
@@ -933,3 +941,91 @@ checkpointer = InMemorySaver()
 customer_workflow = builder.compile(
     checkpointer=checkpointer
 )
+
+from app.context.context_builder import (
+    build_agent_context,
+)
+
+
+def build_context_node(
+    state: CustomerWorkflowState
+):
+
+    context = build_agent_context(
+
+        tenant_id=state[
+            "tenant_id"
+        ],
+
+        user_role=state.get(
+            "user_role",
+            "customer_service"
+        ),
+
+        permissions=state.get(
+            "permissions",
+            []
+        ),
+
+        allowed_tools=state.get(
+            "allowed_tools",
+            []
+        ),
+
+        workflow_state=state,
+
+        conversation=state.get(
+            "conversation",
+            []
+        ),
+
+        relevant_documents=state.get(
+            "relevant_documents",
+            []
+        ),
+
+        current_request=state[
+            "message"
+        ],
+    )
+
+
+    return {
+        "agent_context": context
+    }
+    
+  
+builder.add_node(
+    "build_context",
+    build_context_node
+) 
+    
+# graph should become:
+# START
+#   ↓
+# start_audit
+#   ↓
+# input_guardrail
+#   ↓
+# retrieve_customer
+#   ↓
+# retrieve_memory
+#   ↓
+# retrieve_knowledge
+#   ↓
+# build_context
+#   ↓
+# agent_decision
+#   ↓
+# approval check
+#   ↓
+# tool_guardrail
+#   ↓
+# execute
+#   ↓
+# output_guardrail
+#   ↓
+# complete_audit
+#   ↓
+# END
+    

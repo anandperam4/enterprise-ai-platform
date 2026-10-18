@@ -1,72 +1,116 @@
+# the agent to accept generated instructions.
+
 from agents import (
     Agent,
     Runner,
-    RunConfig,
-    trace,
 )
 
-
-customer_agent = Agent(
-
-    name="Customer Agent",
-
-    instructions="""
-
-    Understand the customer's request.
-
-    Determine the appropriate business action.
-
-    Never bypass authorization rules.
-
-    Sensitive actions require human approval.
-
-    Do not expose sensitive customer information.
-
-    """
+from app.context.context_builder import (
+    build_agent_context,
+    context_to_prompt,
 )
+
 
 async def run_customer_agent(
     *,
-    message: str,
-    workflow_id: str,
-    tenant_id: str,
-    user_id: str,
+    state: dict,
+    permissions: list[str],
+    allowed_tools: list[str],
+    conversation: list[dict],
+    relevant_documents: list[dict],
 ):
 
-    with trace(
+    context = build_agent_context(
 
-        "Customer Workflow",
+        tenant_id=state[
+            "tenant_id"
+        ],
 
-        group_id=workflow_id,
+        user_role=state.get(
+            "user_role",
+            "customer_service"
+        ),
 
-        metadata={
-            "workflow_id": workflow_id,
-            "tenant_id": tenant_id,
-            "user_id": user_id,
-        },
-    ):
+        permissions=permissions,
 
-        result = await Runner.run(
+        allowed_tools=allowed_tools,
 
-            customer_agent,
+        workflow_state=state,
 
-            message,
+        conversation=conversation,
 
-            run_config=RunConfig(
+        relevant_documents=(
+            relevant_documents
+        ),
 
-                workflow_name=(
-                    "Customer Workflow"
-                ),
+        current_request=state[
+            "message"
+        ],
+    )
 
-                group_id=workflow_id,
 
-                trace_metadata={
-                    "workflow_id": workflow_id,
-                    "tenant_id": tenant_id,
-                },
+    instructions = context_to_prompt(
+        context
+    )
 
-                trace_include_sensitive_data=False,
-            ),
-        )
 
-        return result
+    agent = Agent(
+        name="Customer Agent",
+        instructions=instructions,
+    )
+
+
+    result = await Runner.run(
+        agent,
+        state["message"],
+    )
+
+
+    return result    
+
+
+
+# customer_agent = Agent(
+
+#     name="Customer Agent",
+
+#     instructions="""
+
+#     Understand the customer's request.
+
+#     Determine the appropriate business action.
+
+#     Never bypass authorization rules.
+
+#     Sensitive actions require human approval.
+
+#     Do not expose sensitive customer information.
+
+#     """
+# )
+
+# Better production pattern
+# Don't recreate everything manually forever.
+# Eventually use:
+# Static System Prompt
+# +
+# Dynamic Context Builder
+# +
+# Actual SDK tools
+# +
+# Conversation/session
+
+# Conceptually:
+# agent = Agent(    name="Customer Agent",    instructions=dynamic_instructions,    tools=authorized_tools,)
+
+
+# The actual tools list should also be filtered by authorization.
+# Don't merely tell the model:
+# You cannot use issue_refund
+
+# and still give it the refund tool.
+# Better:
+# if "issue_refund" in permissions:    tools.append(        issue_refund_tool    )
+
+
+# Otherwise the tool does not exist for that run.
