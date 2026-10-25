@@ -250,3 +250,28 @@ CURRENT REQUEST
 # authorization
 # tenant rules
 # current request
+
+
+# Context Isolation Rules for this Project:
+    
+# Think of the layers like this:
+# Context Retrieval
+# = finds relevant information
+
+# Context Isolation
+# = controls what the request is allowed to retrieve
+
+# Context Builder
+# = decides what retrieved information the model actually sees
+
+# FastAPI
+#    ↓
+# Authenticated tenant_id
+#    ↓
+# Context Retrieval Service
+#    ↓
+# Tenant-isolated database queries
+#    ↓
+# Context Builder
+#    ↓
+# OpenAI Agent        

@@ -5,6 +5,26 @@ from agents import (
     Runner,
 )
 
+customer_agent = Agent(
+
+    name="Customer Agent",
+
+    instructions="""
+
+    Understand the customer's request.
+
+    Determine the appropriate business action.
+
+    Never bypass authorization rules.
+
+    Sensitive actions require human approval.
+
+    Do not expose sensitive customer information.
+    
+    Return structured information.
+    """
+)
+
 from app.context.context_builder import (
     build_agent_context,
     context_to_prompt,
@@ -57,6 +77,7 @@ async def run_customer_agent(
     agent = Agent(
         name="Customer Agent",
         instructions=instructions,
+        tools=allowed_tools,
     )
 
 
@@ -66,51 +87,4 @@ async def run_customer_agent(
     )
 
 
-    return result    
-
-
-
-# customer_agent = Agent(
-
-#     name="Customer Agent",
-
-#     instructions="""
-
-#     Understand the customer's request.
-
-#     Determine the appropriate business action.
-
-#     Never bypass authorization rules.
-
-#     Sensitive actions require human approval.
-
-#     Do not expose sensitive customer information.
-
-#     """
-# )
-
-# Better production pattern
-# Don't recreate everything manually forever.
-# Eventually use:
-# Static System Prompt
-# +
-# Dynamic Context Builder
-# +
-# Actual SDK tools
-# +
-# Conversation/session
-
-# Conceptually:
-# agent = Agent(    name="Customer Agent",    instructions=dynamic_instructions,    tools=authorized_tools,)
-
-
-# The actual tools list should also be filtered by authorization.
-# Don't merely tell the model:
-# You cannot use issue_refund
-
-# and still give it the refund tool.
-# Better:
-# if "issue_refund" in permissions:    tools.append(        issue_refund_tool    )
-
-
-# Otherwise the tool does not exist for that run.
+    return result 
